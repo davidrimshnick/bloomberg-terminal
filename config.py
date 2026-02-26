@@ -135,7 +135,21 @@ FUNCTION_CODES = {
     "PORT":   "Portfolio / Watchlist",
     "HLDS":   "Holdings Analysis",
     "EST":    "Estimates & Forecasts",
+    "LP":     "Launchpad - Multi-Panel Dashboard",
     "HELP":   "Help / Function Directory",
     "GRAB":   "Screen Capture",
     "EXIT":   "Exit Terminal",
 }
+
+# ── Launchpad (LP) configuration ──────────────────────────────────────────────
+LP_DEFAULT_CHART_TICKER = "SPY"
+LP_REFRESH_INTERVAL = 30  # seconds
+
+LP_INDEX_TICKERS = ["SPY", "QQQ", "DIA", "IWM", "GLD", "BTC-USD"]
+
+LP_SECTOR_TICKERS = [
+    ("XLK", "Tech"), ("XLF", "Financl"), ("XLE", "Energy"),
+    ("XLV", "Health"), ("XLY", "ConDisc"), ("XLP", "ConStpl"),
+    ("XLI", "Indstrl"), ("XLU", "Utilits"), ("XLB", "Matrls"),
+    ("XLRE", "RealEst"), ("XLC", "CommSvc"),
+]

@@ -84,6 +84,54 @@ def truncate(text, width):
     return ''.join(result)
 
 
+def visible_len(text):
+    """Return the visible length of a string, stripping ANSI codes."""
+    import re
+    return len(re.sub(r'\033\[[0-9;]*m', '', str(text)))
+
+
+def merge_panels_horizontal(*panels, widths=None):
+    """
+    Merge multiple panels side-by-side, line by line.
+
+    Each panel is a list of strings (lines). Returns a list of strings
+    with panels composed horizontally, each padded to its target width.
+    """
+    if not panels:
+        return []
+
+    num_panels = len(panels)
+
+    if widths is None:
+        widths = []
+        for panel in panels:
+            max_vis = 0
+            for line in panel:
+                max_vis = max(max_vis, visible_len(line))
+            widths.append(max_vis)
+
+    max_height = max(len(p) for p in panels)
+
+    result = []
+    for row_idx in range(max_height):
+        parts = []
+        for p_idx, panel in enumerate(panels):
+            w = widths[p_idx]
+            if row_idx < len(panel):
+                line = panel[row_idx]
+                # Pad or truncate to exact width
+                vl = visible_len(line)
+                if vl < w:
+                    parts.append(line + ' ' * (w - vl))
+                else:
+                    parts.append(line)
+            else:
+                parts.append(' ' * w)
+        result.append(''.join(parts))
+
+    return result
+
+
 # ─── Panel & Box Drawing ────────────────────────────────────────────────────
 
 def draw_box(width, height, title="", title_color=C.AMBER):

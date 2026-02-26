@@ -40,7 +40,8 @@ from screens import (
     screen_top, screen_quote, screen_graph, screen_financials,
     screen_description, screen_comps, screen_earnings, screen_movers,
     screen_sentiment, screen_ticker_sentiment, screen_portfolio,
-    screen_holdings, screen_help, screen_analyst, screen_estimates
+    screen_holdings, screen_help, screen_analyst, screen_estimates,
+    screen_launchpad
 )
 
 
@@ -87,6 +88,7 @@ def show_splash():
     {C.YELLOW}Quick Start:{C.RESET}
     {C.DKGRAY}  ►{C.RESET} {C.CYAN}AAPL QR{C.RESET}    {C.GRAY}Real-time quote for Apple{C.RESET}
     {C.DKGRAY}  ►{C.RESET} {C.CYAN}TSLA GP{C.RESET}    {C.GRAY}Price chart for Tesla{C.RESET}
+    {C.DKGRAY}  ►{C.RESET} {C.CYAN}LP{C.RESET}         {C.GRAY}Launchpad multi-panel dashboard{C.RESET}
     {C.DKGRAY}  ►{C.RESET} {C.CYAN}TOP{C.RESET}        {C.GRAY}Market overview dashboard{C.RESET}
     {C.DKGRAY}  ►{C.RESET} {C.CYAN}HELP{C.RESET}       {C.GRAY}Show all available functions{C.RESET}
 
@@ -116,7 +118,7 @@ def parse_command(raw_input):
         return None, "TOP", []
 
     # Check if first token is a known function (no ticker)
-    no_ticker_funcs = {"TOP", "MOV", "SENT", "PORT", "HELP", "EXIT", "QUIT"}
+    no_ticker_funcs = {"TOP", "MOV", "SENT", "PORT", "HELP", "EXIT", "QUIT", "LP"}
     if parts[0] in no_ticker_funcs:
         return None, parts[0], parts[1:]
 
@@ -152,6 +154,58 @@ def parse_command(raw_input):
                 return parts[0], "QR", parts[1:]
 
     return parts[0] if parts else None, "QR", []
+
+
+# ─── Launchpad Auto-Refresh ─────────────────────────────────────────────────
+
+def _run_launchpad(width, height):
+    """Run the Launchpad dashboard with auto-refresh.
+
+    Renders the dashboard, waits up to 30s for a keypress.
+    If key pressed, exits. Otherwise refreshes.
+    """
+    import select
+    import termios
+    import tty
+    from config import LP_REFRESH_INTERVAL
+
+    # Non-TTY: single render only
+    if not sys.stdin.isatty():
+        clear_screen()
+        output = screen_launchpad(width, height)
+        sys.stdout.write(output)
+        sys.stdout.flush()
+        return
+
+    old_settings = termios.tcgetattr(sys.stdin.fileno())
+
+    try:
+        hide_cursor()
+
+        while True:
+            # Render
+            clear_screen()
+            output = screen_launchpad(width, height)
+            sys.stdout.write(output)
+            sys.stdout.flush()
+
+            # Wait for keypress or timeout
+            tty.setraw(sys.stdin.fileno())
+            ready, _, _ = select.select([sys.stdin], [], [], LP_REFRESH_INTERVAL)
+            termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, old_settings)
+
+            if ready:
+                sys.stdin.read(1)  # consume the keypress
+                break
+    except (KeyboardInterrupt, EOFError):
+        pass
+    finally:
+        try:
+            termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, old_settings)
+        except Exception:
+            pass
+        show_cursor()
+        clear_screen()
 
 
 # ─── Command Executor ────────────────────────────────────────────────────────
@@ -241,6 +295,10 @@ def execute_command(security, function, args):
                 print(f"  {C.RED}Error: HLDS requires a ticker symbol. Usage: SPY HLDS{C.RESET}")
                 return
             output = screen_holdings(security, w)
+
+        elif function == "LP":
+            _run_launchpad(w, h)
+            return
 
         else:
             print(f"  {C.RED}Unknown function: {function}. Type HELP for available commands.{C.RESET}")
