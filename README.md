@@ -1,6 +1,6 @@
 # Bloomberg Terminal Clone
 
-A pixel-perfect Bloomberg Terminal clone for the Linux CLI, powered by the **Perplexity Finance API**.
+A Bloomberg Terminal clone for the command line, powered by **yfinance** (free, no API key required) with optional **Finnhub** integration for news and sentiment.
 
 ```
 ╔══════════════════════════════════════════════════════════════════════╗
@@ -12,41 +12,46 @@ A pixel-perfect Bloomberg Terminal clone for the Linux CLI, powered by the **Per
 ║   ██████╔╝███████╗╚██████╔╝╚██████╔╝██║ ╚═╝ ██║██████╔╝██║  ██║  ║
 ║   ╚═════╝ ╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     ╚═╝╚═════╝ ╚═╝  ╚═╝ ║
 ║                                                                    ║
-║              PERPLEXITY PROFESSIONAL SERVICE                       ║
+║              OPEN SOURCE FINANCIAL DATA                            ║
 ╚══════════════════════════════════════════════════════════════════════╝
 ```
 
 ## Setup
 
 ```bash
-# 1. Set your Perplexity API key
-export PPLX_API_KEY="pplx-your-api-key-here"
-
-# 2. Install dependencies
+# 1. Install dependencies
 pip install -r requirements.txt
+
+# 2. (Optional) Set Finnhub API key for news & sentiment features
+#    Get a free key at https://finnhub.io
+export FINNHUB_API_KEY="your-key-here"
 
 # 3. Launch
 python3 terminal.py
 ```
 
+> **No API key is required** for quotes, charts, financials, earnings, analyst ratings, holdings, or market movers. All of these use yfinance which is completely free. The Finnhub key only adds market news and sentiment analysis.
+
 ## Bloomberg Function Codes
 
-| Code   | Function                      | Requires Ticker? |
-|--------|-------------------------------|:-----------------:|
-| `TOP`  | Market Overview Dashboard     | No               |
-| `QR`   | Real-time Security Quote      | Yes              |
-| `GP`   | Price Graph (ASCII Chart)     | Yes              |
-| `FA`   | Financial Analysis            | Yes              |
-| `DES`  | Security Description/Profile  | Yes              |
-| `COMP` | Comparable Companies/Peers    | Yes              |
-| `ERN`  | Earnings Analysis             | Yes              |
-| `MOV`  | Market Movers                 | No               |
-| `SENT` | Market Sentiment              | No               |
-| `BSNT` | Bull/Bear Ticker Sentiment    | Yes              |
-| `PORT` | Portfolio / Watchlist         | No               |
-| `HLDS` | Holdings Analysis             | Yes              |
-| `HELP` | Function Directory            | No               |
-| `EXIT` | Exit Terminal                 | No               |
+| Code   | Function                      | Requires Ticker? | Data Source |
+|--------|-------------------------------|:-----------------:|-------------|
+| `TOP`  | Market Overview Dashboard     | No                | yfinance    |
+| `QR`   | Real-time Security Quote      | Yes               | yfinance    |
+| `GP`   | Price Graph (ASCII Chart)     | Yes               | yfinance    |
+| `FA`   | Financial Analysis            | Yes               | yfinance    |
+| `DES`  | Security Description/Profile  | Yes               | yfinance    |
+| `COMP` | Comparable Companies/Peers    | Yes               | Finnhub + yfinance |
+| `ERN`  | Earnings Analysis             | Yes               | yfinance    |
+| `EST`  | Earnings Estimates & Targets  | Yes               | yfinance    |
+| `ANR`  | Analyst Recommendations       | Yes               | yfinance    |
+| `MOV`  | Market Movers (Gainers/Losers)| No                | yfinance    |
+| `SENT` | Market Sentiment & News       | No                | Finnhub     |
+| `BSNT` | Bull/Bear Ticker Sentiment    | Yes               | Finnhub + yfinance |
+| `PORT` | Portfolio / Watchlist          | No                | Local JSON  |
+| `HLDS` | Holdings Analysis             | Yes               | yfinance    |
+| `HELP` | Function Directory            | No                | —           |
+| `EXIT` | Exit Terminal                 | No                | —           |
 
 ## Usage Examples
 
@@ -61,11 +66,16 @@ NVDA FA            # NVIDIA financials
 MSFT DES           # Microsoft description
 AMZN ERN           # Amazon earnings
 GOOGL COMP         # Google peers
+AAPL ANR           # Apple analyst recommendations
+AAPL EST           # Apple earnings estimates
 TOP                # Market overview
-SENT               # Market sentiment
+MOV                # Market movers (gainers/losers/active)
+SENT               # Market sentiment & news
 AAPL BSNT          # Apple bull/bear analysis
-SPY HLDS           # S&P 500 ETF holdings
+AAPL HLDS          # Apple institutional holders
 PORT               # Your watchlist
+PORT ADD AAPL      # Add to watchlist
+PORT DEL AAPL      # Remove from watchlist
 
 # Non-interactive / one-shot mode
 python3 terminal.py AAPL QR
@@ -90,31 +100,34 @@ For the `GP` (Price Graph) function, append a period:
 ## Features
 
 - **Authentic Bloomberg UI** — Amber/orange on black, double-line box drawing, status bars
-- **Real-time Data** — Powered by Perplexity Finance API (Sonar model)
-- **13+ Function Screens** — Quotes, charts, financials, earnings, sentiment, holdings
+- **Free Real-time Data** — No API keys needed for core features (yfinance)
+- **15 Function Screens** — Quotes, charts, financials, earnings, analyst ratings, estimates, sentiment, holdings, and more
 - **ASCII Charts** — Area charts with trend coloring (green up, red down)
+- **Market Movers** — Top gainers, losers, and most active stocks
+- **Portfolio Watchlist** — Local watchlist with add/remove and live quotes
 - **Tab Completion** — Auto-complete ticker symbols and function codes
 - **Command Memory** — Bloomberg-style "last security" context
-- **Response Caching** — 5-min cache for quotes, 1-hour for fundamentals
+- **Response Caching** — Quotes cached 60s, fundamentals 24hr, movers 5min
 - **One-shot Mode** — Use from shell scripts: `python3 terminal.py AAPL QR`
+- **Graceful Degradation** — Finnhub features show helpful setup message when no key is set
 
 ## Architecture
 
 ```
-terminal.py      Main REPL loop, command parser, splash screen
-├── config.py    Colors, box-drawing chars, function codes
-├── ui.py        Rendering engine (tables, charts, panels, bars)
-├── screens.py   Bloomberg screen implementations (TOP, QR, GP, etc.)
-├── finance_api.py  API client wrapper with formatting helpers
-└── api_bridge.py   HTTP bridge to Perplexity Sonar API
+terminal.py        Main REPL loop, command parser, splash screen
+├── config.py      Colors, box-drawing chars, function codes, settings
+├── ui.py          Rendering engine (tables, charts, panels, bars)
+├── screens.py     Bloomberg screen implementations (TOP, QR, GP, etc.)
+├── finance_api.py Data service wrapper with formatting helpers
+└── api_bridge.py  Data providers (yfinance, Finnhub, watchlist manager)
 ```
 
 ## Requirements
 
 - Python 3.8+
 - Terminal with UTF-8 and 256-color support
-- Perplexity API key (get one at https://www.perplexity.ai/settings/api)
-- `requests` library
+- `yfinance` and `requests` (installed via `pip install -r requirements.txt`)
+- Optional: Finnhub API key (free at [finnhub.io](https://finnhub.io)) for news/sentiment
 
 ## Debug Mode
 
@@ -122,3 +135,5 @@ terminal.py      Main REPL loop, command parser, splash screen
 export BB_DEBUG=1
 python3 terminal.py
 ```
+
+Shows full stack traces on errors.
