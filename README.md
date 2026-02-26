@@ -50,6 +50,7 @@ python3 terminal.py
 | `BSNT` | Bull/Bear Ticker Sentiment    | Yes               | Finnhub + yfinance |
 | `PORT` | Portfolio / Watchlist          | No                | Local JSON  |
 | `HLDS` | Holdings Analysis             | Yes               | yfinance    |
+| `LP`   | Launchpad (multi-panel live)   | No                | All sources |
 | `HELP` | Function Directory            | No                | —           |
 | `EXIT` | Exit Terminal                 | No                | —           |
 
@@ -60,6 +61,7 @@ python3 terminal.py
 python3 terminal.py
 
 # At the Bloomberg prompt:
+LP                 # Launchpad — live multi-panel dashboard
 AAPL QR            # Apple quote
 TSLA GP 1Y         # Tesla 1-year chart
 NVDA FA            # NVIDIA financials
@@ -100,6 +102,7 @@ For the `GP` (Price Graph) function, append a period:
 ## Features
 
 - **Authentic Bloomberg UI** — Amber/orange on black, double-line box drawing, status bars
+- **Live Launchpad Dashboard** — 7-panel tiled view with indices, sectors, movers, chart, watchlist, news — auto-refreshes every 30s
 - **Free Real-time Data** — No API keys needed for core features (yfinance)
 - **15 Function Screens** — Quotes, charts, financials, earnings, analyst ratings, estimates, sentiment, holdings, and more
 - **ASCII Charts** — Area charts with trend coloring (green up, red down)
